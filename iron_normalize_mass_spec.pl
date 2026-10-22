@@ -3,6 +3,7 @@
 use Scalar::Util qw(looks_like_number);
 use File::Basename;
 
+# 2026-10-22:  more Spectronaut support
 # 2026-10-08:  add ProbeID to list of columns to ignore
 # 2026-10-08:  add Assay to list of columns to ignore
 # 2026-10-08:  bugfix: never consider CountOriginalNotImputed a sample
@@ -294,8 +295,10 @@ sub read_in_data_file
         for ($i = 0; $i < @array; $i++)
         {
             # select the identifier column
-            if ($array[$i] =~ /^PG.ProteinGroups$/i)
+            if ($array[$i] =~ /^PG\.ProteinGroups$/i)
             {
+                $global_spectronaut_flag = 1;
+
                 $id_col = $i;
                 last;
             }
@@ -306,8 +309,10 @@ sub read_in_data_file
         for ($i = 0; $i < @array; $i++)
         {
             # select the identifier column
-            if ($array[$i] =~ /^PG.ProteinNames$/i)
+            if ($array[$i] =~ /^PG\.ProteinNames$/i)
             {
+                $global_spectronaut_flag = 1;
+
                 $id_col = $i;
                 last;
             }
@@ -565,7 +570,8 @@ sub read_in_data_file
             $field_lc = lc $field;
             
             if (defined($headers_lc_to_skip_hash{$field_lc}) ||
-                $field =~ /^Accession/i)
+                $field =~ /^Accession/i ||
+                ($global_spectronaut_flag && $field =~ /^PG\./i))
             {
                 printf STDERR "Treating %s column as non-data\n", $field;
                 next;
@@ -1218,6 +1224,7 @@ $ignore_low_flag         = 1;   # ignore values < 1 during training
 $keep_zero_rows_flag     = 0;   # keep all-zero rows
 $global_metabolomics_flag = 0;
 $rescale_flag            = 1;   # rescale normalized data to mean raw data
+$global_spectronaut_flag = 0;   # is this a Spectronaut file?
 
 
 for ($i = 0; $i < @ARGV; $i++)
