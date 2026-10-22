@@ -2,6 +2,7 @@
 
 # Changelog:
 #
+# 2026-10-22: more Spectronaut support
 # 2026-08-12: add Spectronaut support
 # 2026-03-17: detect Run#-# samples as injection replicates
 # 2026-03-13: single-plex TMT pY defaults to auto ref channel instead of last
@@ -221,6 +222,74 @@ for ($i = 0; $i < @header_array; $i++)
 #    $header_to_col_hash{$header_array[$i]} = $i;
 }
 
+
+# detect Spectronaut file
+$spectronaut_flag = 0;
+$id_col = '';
+for ($i = 0; $i < @header_array; $i++)
+{
+    # Spectronaut
+    if ($id_col eq '')
+    {
+        for ($i = 0; $i < @header_array; $i++)
+        {
+            # select the identifier column
+            if ($header_array[$i] =~ /^PG\.ProteinGroups$/i)
+            {
+                $spectronaut_flag = 1;
+
+                $id_col = $i;
+                last;
+            }
+        }
+    }
+    if ($id_col eq '')
+    {
+        for ($i = 0; $i < @header_array; $i++)
+        {
+            # select the identifier column
+            if ($header_array[$i] =~ /^PG\.ProteinNames$/i)
+            {
+                $spectronaut_flag = 1;
+
+                $id_col = $i;
+                last;
+            }
+        }
+    }
+}
+
+# scan for Spectronaut intensities and iBAQ
+if ($spectronaut_flag)
+{
+    # skip to first non- PG. column
+    $first_sample_col = 0;
+    for ($i = 0; $i < @header_array; $i++)
+    {
+        if (!($header_array[$i] =~ /^PG\./i))
+        {
+            $first_sample_col = $i;
+
+            last;
+        }
+    }
+    
+    for ($i = $first_sample_col; $i < @header_array; $i++)
+    {
+        if ($header_array[$i] =~ /^iBAQ\s/i ||
+            $header_array[$i] =~ /[^A-Za-z0-9]IBAQ$/i)
+        {
+            $ibaq_flag = 1;
+        }
+        else
+        {
+            $intensity_flag = 1;
+        }
+    }
+}
+
+
+
 $max_channel = -9E99;		# figure out how many channels we have
 $min_channel =  9E99;		# figure out how many channels we have
 for($i = 0; $i < @header_array; $i++)
@@ -284,7 +353,8 @@ for($i = 0; $i < @header_array; $i++)
         $intensity_flag = 1;
     }
     
-    if ($header =~ /^iBAQ\s/i)
+    if ($header =~ /^iBAQ\s/i ||
+        $header =~ /[^A-Za-z0-9]IBAQ$/i)
     {
         $ibaq_flag = 1;
     }
