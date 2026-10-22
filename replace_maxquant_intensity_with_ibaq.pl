@@ -1,5 +1,9 @@
 #!/usr/bin/perl -w
 
+
+# 2026-10-22:  support no identical sample names between iBAQ and Intensity
+
+
 #take the iBAQ data and move it into the Intensity columns
 
 $filename = shift;
@@ -38,6 +42,7 @@ for ($col = 0; $col < @header_col_array; $col++)
         
         $sample_col_hash{$sample}{intensity} = $col;
         $sample_col_ok_status_hash{$col} = 0;	# default to not ok
+        $intensity_col_hash{$col} = 1;
     }
 
     if ($field =~ /^iBAQ\s(.*)$/i)
@@ -52,6 +57,7 @@ for ($col = 0; $col < @header_col_array; $col++)
 
         $sample_col_hash{$sample}{ibaq} = $col;
         $sample_col_ok_status_hash{$col} = 0;	# default to not ok
+        $ibaq_col_hash{$col} = 1;
     }
 }
 
@@ -79,10 +85,25 @@ $print_flag = 0;
 for ($col = 0; $col < @header_col_array; $col++)
 {
     # skip sample columns we don't want to print
-    if (defined($sample_col_ok_status_hash{$col}) &&
+    if (%intensity_col_to_ibaq_col_hash &&
+        defined($sample_col_ok_status_hash{$col}) &&
         $sample_col_ok_status_hash{$col} == 0)
     {
         next;
+    }
+    
+    # skip Intensity columns if none share sample names with iBAQ
+    if (!(%intensity_col_to_ibaq_col_hash) &&
+        defined($intensity_col_hash{$col}))
+    {
+        next;
+    }
+    
+    # rename iBAQ columns to Intensity columns if no sample names match
+    if (!(%intensity_col_to_ibaq_col_hash) &&
+        defined($ibaq_col_hash{$col}))
+    {
+        $header_col_array[$col] =~ s/^iBAQ/Intensity/;
     }
     
     if ($print_flag == 0)
@@ -112,20 +133,32 @@ while(defined($line=<INFILE>))
     for ($col = 0; $col < @array; $col++)
     {
         # skip sample columns we don't want to print
-        if (defined($sample_col_ok_status_hash{$col}) &&
+        if (%intensity_col_to_ibaq_col_hash &&
+            defined($sample_col_ok_status_hash{$col}) &&
             $sample_col_ok_status_hash{$col} == 0)
         {
             next;
         }
+
+        # skip Intensity columns if none share sample names with iBAQ
+        if (!(%intensity_col_to_ibaq_col_hash) &&
+            defined($intensity_col_hash{$col}))
+        {
+            next;
+        }
+
         
         $field = $array[$col];
         
 
         # replace Intensity data with iBAQ data in place
-        $ibaq_col = $intensity_col_to_ibaq_col_hash{$col};
-        if (defined($ibaq_col))
+        if (%intensity_col_to_ibaq_col_hash)
         {
-            $field = $array[$ibaq_col];
+            $ibaq_col = $intensity_col_to_ibaq_col_hash{$col};
+            if (defined($ibaq_col))
+            {
+                $field = $array[$ibaq_col];
+            }
         }
 
 
