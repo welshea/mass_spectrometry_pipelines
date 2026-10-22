@@ -1,5 +1,6 @@
 #!/usr/bin/perl -w
 
+# 2026-10-22:  attempt to detect and rename Spectronaut samples appropriately
 # 2026-02-20:  correctly handle enclosing double quotes
 # 2025-02-25:  sum ___# intensity count columns as well
 # 2023-07-31:  disable removal of oxidation site columns
@@ -76,6 +77,81 @@ for ($i = 0; $i < @array; $i++)
     $header_col_hash{$field} = $i;
     $header_col_array[$i] = $field;
 }
+
+
+# scan for and rename Spectronaut sample headers
+$spectronaut_flag = 0;
+$id_col = '';
+for ($i = 0; $i < @header_col_array; $i++)
+{
+    # Spectronaut
+    if ($id_col eq '')
+    {
+        for ($i = 0; $i < @header_col_array; $i++)
+        {
+            # select the identifier column
+            if ($header_col_array[$i] =~ /^PG\.ProteinGroups$/i)
+            {
+                $spectronaut_flag = 1;
+
+                $id_col = $i;
+                last;
+            }
+        }
+    }
+    if ($id_col eq '')
+    {
+        for ($i = 0; $i < @header_col_array; $i++)
+        {
+            # select the identifier column
+            if ($header_col_array[$i] =~ /^PG\.ProteinNames$/i)
+            {
+                $spectronaut_flag = 1;
+
+                $id_col = $i;
+                last;
+            }
+        }
+    }
+}
+
+
+# scan for and rename Spectronaut sample headers
+if ($spectronaut_flag)
+{
+    # skip to first non- PG. column
+    $first_sample_col = 0;
+    for ($i = 0; $i < @header_col_array; $i++)
+    {
+        if (!($header_col_array[$i] =~ /^PG\./i))
+        {
+            $first_sample_col = $i;
+
+            last;
+        }
+    }
+    
+    # rename sample headers to make the rest of the pipeline happy
+    for ($i = $first_sample_col; $i < @header_col_array; $i++)
+    {
+        # Intensity
+        if (!($header_col_array[$i] =~ /^iBAQ\s/i ||
+              $header_col_array[$i] =~ /[^A-Za-z0-9]IBAQ$/i))
+        {
+            if (!($header_col_array[$i] =~ /^Intensity\s/i ||
+                  $header_col_array[$i] =~ /[^A-Za-z0-9]Intensity$/i))
+            {
+                $header_col_array[$i] = "Intensity " . $header_col_array[$i];
+            }
+        }
+        # iBAQ
+        elsif ($header_col_array[$i] =~ s/[^A-Za-z0-9]+IBAQ$//i)
+        {
+            $header_col_array[$i] = "iBAQ " . $header_col_array[$i];
+        }
+    }
+}
+
 
 
 # count Intensity and iBaq columns
