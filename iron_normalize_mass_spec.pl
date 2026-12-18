@@ -3,6 +3,7 @@
 use Scalar::Util qw(looks_like_number);
 use File::Basename;
 
+# 2026-12-18:  add --findmedian-rmsd to use RMSD instead of Pearson distances
 # 2026-10-22:  more Spectronaut support
 # 2026-10-08:  add ProbeID to list of columns to ignore
 # 2026-10-08:  add Assay to list of columns to ignore
@@ -820,10 +821,19 @@ sub iron_samples
         {
             $spikeins_string = sprintf "-S \"%s\"", $spikeins_filename;
         }
-
-        $cmd_string = sprintf "findmedian --pearson --spreadsheet %s %s \"%s\" 2>/dev/null > \"%s\"",
-            $exclusions_string, $spikeins_string,
-            $iron_input_name, $findmedian_output_name;
+        
+        if ($findmedian_rmsd_flag)
+        {
+            $cmd_string = sprintf "findmedian --rmsd --spreadsheet %s %s \"%s\" 2>/dev/null > \"%s\"",
+                $exclusions_string, $spikeins_string,
+                $iron_input_name, $findmedian_output_name;
+        }
+        else
+        {
+            $cmd_string = sprintf "findmedian --pearson --spreadsheet %s %s \"%s\" 2>/dev/null > \"%s\"",
+                $exclusions_string, $spikeins_string,
+                $iron_input_name, $findmedian_output_name;
+        }
 
         `$cmd_string`;
         $cmd_string = sprintf "tail -2 \"%s\" | head -1 | cut -f 4",
@@ -885,9 +895,18 @@ sub iron_samples
         $spikeins_string = sprintf "-S \"%s\"", $spikeins_filename;
     }
 
-    $cmd_string = sprintf "findmedian --pearson --spreadsheet %s %s %s 2>/dev/null > %s",
-        $exclusions_string, $spikeins_string,
-        $iron_input_name, $findmedian_output_name;
+    if ($findmedian_rmsd_flag)
+    {
+        $cmd_string = sprintf "findmedian --rmsd --spreadsheet %s %s %s 2>/dev/null > %s",
+            $exclusions_string, $spikeins_string,
+            $iron_input_name, $findmedian_output_name;
+    }
+    else
+    {
+        $cmd_string = sprintf "findmedian --pearson --spreadsheet %s %s %s 2>/dev/null > %s",
+            $exclusions_string, $spikeins_string,
+            $iron_input_name, $findmedian_output_name;
+    }
 
     # run IRON
     printf STDERR "Running IRON:\t%s\n", $filename;
@@ -1222,6 +1241,7 @@ $boost_flag              = 0;   # assume last sample is boosting channel
 $first_flag              = 0;   # assume first sample is pool
 $ignore_low_flag         = 1;   # ignore values < 1 during training
 $keep_zero_rows_flag     = 0;   # keep all-zero rows
+$findmedian_rmsd_flag    = 0;   # use RMSD instead of Pearson distances
 $global_metabolomics_flag = 0;
 $rescale_flag            = 1;   # rescale normalized data to mean raw data
 $global_spectronaut_flag = 0;   # is this a Spectronaut file?
@@ -1301,6 +1321,10 @@ for ($i = 0; $i < @ARGV; $i++)
         {
             $keep_zero_rows_flag = 1;
         }
+        elsif ($field =~ /^--findmedian-rmsd/)
+        {
+            $findmedian_rmsd_flag = 1;
+        }
         elsif ($field =~ /^--rescale/)
         {
             $rescale_flag = 1;
@@ -1344,6 +1368,7 @@ if ($syntax_error_flag || $num_files == 0)
     printf STDERR "    --rescale                     rescale output to raw log2 mean (default)\n";
     printf STDERR "    --no-rescale                  do not rescale normalized output\n";
     printf STDERR "\n";
+    printf STDERR "    --findmedian-rmsd             use RMSD instead of Pearson distances\n";
     printf STDERR "    --keep-zero-rows              keep rows with all-zero data\n";
     printf STDERR "    --log2                        output log2 abundances [default]\n";
     printf STDERR "    --no-strip-sample-names       keep original full sample headers\n";
