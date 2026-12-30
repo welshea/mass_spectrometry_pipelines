@@ -3,6 +3,7 @@
 use Scalar::Util qw(looks_like_number);
 use File::Basename;
 
+# 2026-12-30:  add transcript_ids to list of non-sample headers
 # 2026-12-18:  add --findmedian-rmsd to use RMSD instead of Pearson distances
 # 2026-10-22:  more Spectronaut support
 # 2026-10-08:  add ProbeID to list of columns to ignore
@@ -92,6 +93,7 @@ $headers_lc_to_skip_hash{'countorignotimputed'} = 1;
 $headers_lc_to_skip_hash{'dilutionpanel'} = 1;
 $headers_lc_to_skip_hash{'assay'} = 1;
 $headers_lc_to_skip_hash{'probeid'} = 1;
+$headers_lc_to_skip_hash{'transcript_ids'} = 1;
 
 
 sub is_number
@@ -569,7 +571,7 @@ sub read_in_data_file
         {
             $field    = $array[$i];
             $field_lc = lc $field;
-            
+
             if (defined($headers_lc_to_skip_hash{$field_lc}) ||
                 $field =~ /^Accession/i ||
                 ($global_spectronaut_flag && $field =~ /^PG\./i))
